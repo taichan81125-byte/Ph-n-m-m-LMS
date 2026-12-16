@@ -1,0 +1,205 @@
+@import "tailwindcss";
+
+@theme {
+  --color-brand-50: #f5f2fc;
+  --color-brand-100: #ebe4f9;
+  --color-brand-200: #d6c8f3;
+  --color-brand-500: #6d3cc7;
+  --color-brand-600: #5528a6;
+  --color-brand-700: #441f86;
+  --color-brand-800: #36176c;
+  --color-brand-900: #281054;
+  --color-ued-green: #0f8a52;
+  --font-sans: "Be Vietnam Pro", "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  scroll-behavior: smooth;
+}
+
+body {
+  background-color: #f8f7fb;
+  overflow-x: clip;
+  @apply text-slate-800 antialiased;
+}
+
+.full-bleed {
+  width: 100vw;
+  position: relative;
+  left: 50%;
+  right: 50%;
+  margin-left: -50vw;
+  margin-right: -50vw;
+}
+
+:focus-visible {
+  outline: 3px solid #5528a6;
+  outline-offset: 2px;
+}
+
+/* ===== GPU-accelerated smooth animations ===== */
+@keyframes pageFadeUp {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes popIn {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.animate-page-in {
+  animation: pageFadeUp 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-pop-in {
+  animation: popIn 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.card-interactive {
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.22s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.2s ease;
+  will-change: transform;
+}
+.card-interactive:hover {
+  transform: translate3d(0, -3px, 0);
+  box-shadow: 0 12px 24px -10px rgba(68, 31, 134, 0.16), 0 4px 10px -4px rgba(15, 23, 42, 0.06);
+  border-color: #d6c8f3;
+}
+
+/* ===== Smooth Infinite Marquee Ribbon ===== */
+@keyframes marqueeScroll {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+@keyframes marqueeScrollReverse {
+  from {
+    transform: translate3d(-50%, 0, 0);
+  }
+  to {
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.marquee-wrap {
+  mask-image: linear-gradient(to right, transparent, black 4%, black 96%, transparent);
+  -webkit-mask-image: linear-gradient(to right, transparent, black 4%, black 96%, transparent);
+}
+
+.marquee-track {
+  display: flex;
+  width: max-content;
+  animation: marqueeScroll 38s linear infinite;
+  will-change: transform;
+}
+
+.marquee-track-reverse {
+  display: flex;
+  width: max-content;
+  animation: marqueeScrollReverse 44s linear infinite;
+  will-change: transform;
+}
+
+.marquee-wrap:hover .marquee-track,
+.marquee-wrap:hover .marquee-track-reverse {
+  animation-play-state: paused;
+}
+
+/* ===== Reading prose ===== */
+.prose-lms {
+  @apply text-[15px] leading-7 text-slate-700;
+}
+.prose-lms h2 {
+  @apply mt-6 mb-2 text-lg font-semibold text-slate-900;
+}
+.prose-lms h3 {
+  @apply mt-5 mb-2 text-base font-semibold text-slate-900;
+}
+.prose-lms p {
+  @apply my-3;
+}
+.prose-lms ul {
+  @apply my-3 list-disc pl-6;
+}
+.prose-lms ol {
+  @apply my-3 list-decimal pl-6;
+}
+.prose-lms li {
+  @apply my-1;
+}
+.prose-lms strong {
+  @apply font-semibold text-slate-900;
+}
+.prose-lms blockquote {
+  @apply my-4 border-l-4 border-brand-500 bg-brand-50 px-4 py-2 text-slate-700;
+}
+.prose-lms a {
+  @apply text-brand-700 underline;
+}
+.prose-lms table {
+  @apply my-4 w-full border-collapse text-sm;
+}
+.prose-lms .table-wrap {
+  @apply overflow-x-auto;
+}
+.prose-lms th {
+  @apply border border-slate-200 bg-slate-100 px-3 py-2 text-left font-semibold;
+}
+.prose-lms td {
+  @apply border border-slate-200 px-3 py-2;
+}
+
+/* ===== 3D Flashcards ===== */
+.flip-card {
+  perspective: 1200px;
+}
+.flip-inner {
+  transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+  transform-style: preserve-3d;
+}
+.flip-inner.flipped {
+  transform: rotateY(180deg);
+}
+.flip-face {
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+.flip-back {
+  transform: rotateY(180deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .animate-page-in,
+  .animate-pop-in,
+  .marquee-track,
+  .marquee-track-reverse {
+    animation: none;
+  }
+  .card-interactive,
+  .flip-inner {
+    transition: none;
+  }
+  .card-interactive:hover {
+    transform: none;
+  }
+}

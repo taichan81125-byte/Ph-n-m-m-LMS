@@ -1,0 +1,408 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  STUDENT
+  INSTRUCTOR
+  ADMIN
+}
+
+enum CourseStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+}
+
+enum ModuleApprovalStatus {
+  DRAFT
+  PENDING_REVIEW
+  APPROVED
+  REJECTED
+}
+
+enum ActivityType {
+  SURVEY
+  CLASSIFICATION
+  LEDGER
+  BUDGET
+  REFLECTION
+  ASSIGNMENT
+  QUIZ
+  FLASHCARDS
+  MATCHING
+  BOARD
+  WORDCLOUD
+  EMBED
+  DISCUSSION
+  SHORT_ANSWER
+}
+
+enum ActivityCategory {
+  CORE
+  REVIEW
+}
+
+enum EnrollmentStatus {
+  ACTIVE
+  COMPLETED
+  WITHDRAWN
+}
+
+enum ProgressStatus {
+  NOT_STARTED
+  IN_PROGRESS
+  COMPLETED
+}
+
+enum SubmissionStatus {
+  DRAFT
+  SUBMITTED
+  RETURNED
+  GRADED
+}
+
+enum FeedbackDecision {
+  GRADED
+  RETURNED
+}
+
+enum DataRequestStatus {
+  OPEN
+  DONE
+}
+
+model User {
+  id           String   @id @default(uuid()) @db.Uuid
+  name         String
+  email        String   @unique
+  passwordHash String
+  role         Role     @default(STUDENT)
+  isActive     Boolean  @default(true)
+  isDemo       Boolean  @default(false)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  ownedCourses    Course[]
+  enrollments     Enrollment[]
+  submissions     Submission[]
+  feedbackGiven   Feedback[]
+  quizAttempts    QuizAttempt[]
+  boardPosts      BoardPost[]
+  boardReactions  BoardReaction[]
+  wordEntries     WordEntry[]
+  discussionPosts DiscussionPost[]
+  notifications   Notification[]
+  dataRequests    DataRequest[]
+  liveSessions    LiveSession[]
+}
+
+model Course {
+  id                String       @id @default(uuid()) @db.Uuid
+  slug              String       @unique
+  title             String
+  subtitle          String?
+  description       String
+  audience          String
+  estimatedDuration String
+  coverColor        String       @default("#0f766e")
+  objectives        Json         @default("[]")
+  status            CourseStatus @default(DRAFT)
+  joinCode          String       @unique
+  ownerId           String       @db.Uuid
+  createdAt         DateTime     @default(now())
+  updatedAt         DateTime     @updatedAt
+
+  owner        User          @relation(fields: [ownerId], references: [id])
+  modules      Module[]
+  enrollments  Enrollment[]
+  liveSessions LiveSession[]
+}
+
+model Module {
+  id                 String   @id @default(uuid()) @db.Uuid
+  courseId           String   @db.Uuid
+  order              Int
+  title              String
+  summary            String   @default("")
+  objectives         Json     @default("[]")
+  format             String   @default("")
+  readingTitle       String   @default("")
+  readingContent     String   @default("")
+  caseContent        String   @default("")
+  estimatedMinutes   Int      @default(60)
+  durationLabel      String   @default("")
+  deliverables       String   @default("")
+  completionCriteria Json     @default("[]")
+  supportNotes       String   @default("")
+  lmsNotes           String   @default("")
+  instructorNotes    String   @default("")
+  scopeNote          String   @default("")
+  discussionEnabled  Boolean              @default(true)
+  isPublished        Boolean              @default(true)
+  approvalStatus     ModuleApprovalStatus @default(APPROVED)
+  reviewNote         String               @default("")
+  reviewedAt         DateTime?
+  createdAt          DateTime             @default(now())
+  updatedAt          DateTime @updatedAt
+
+  course          Course           @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  activities      Activity[]
+  progress        ModuleProgress[]
+  discussionPosts DiscussionPost[]
+
+  @@unique([courseId, order])
+}
+
+model Activity {
+  id               String           @id @default(uuid()) @db.Uuid
+  moduleId         String           @db.Uuid
+  order            Int
+  title            String
+  type             ActivityType
+  category         ActivityCategory @default(CORE)
+  instructions     String           @default("")
+  config           Json             @default("{}")
+  rubric           Json?
+  required         Boolean          @default(true)
+  maxScore         Int?
+  dueAt            DateTime?
+  estimatedMinutes Int?
+  isPublished      Boolean          @default(true)
+  createdAt        DateTime         @default(now())
+  updatedAt        DateTime         @updatedAt
+
+  module       Module        @relation(fields: [moduleId], references: [id], onDelete: Cascade)
+  submissions  Submission[]
+  quizAttempts QuizAttempt[]
+  boardPosts   BoardPost[]
+  wordEntries  WordEntry[]
+
+  @@index([moduleId, order])
+}
+
+model Enrollment {
+  id          String           @id @default(uuid()) @db.Uuid
+  userId      String           @db.Uuid
+  courseId    String           @db.Uuid
+  status      EnrollmentStatus @default(ACTIVE)
+  enrolledAt  DateTime         @default(now())
+  completedAt DateTime?
+  updatedAt   DateTime         @updatedAt
+
+  user     User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  course   Course           @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  progress ModuleProgress[]
+
+  @@unique([userId, courseId])
+}
+
+model ModuleProgress {
+  id           String         @id @default(uuid()) @db.Uuid
+  enrollmentId String         @db.Uuid
+  moduleId     String         @db.Uuid
+  status       ProgressStatus @default(NOT_STARTED)
+  readAt       DateTime?
+  completedAt  DateTime?
+  updatedAt    DateTime       @updatedAt
+
+  enrollment Enrollment @relation(fields: [enrollmentId], references: [id], onDelete: Cascade)
+  module     Module     @relation(fields: [moduleId], references: [id], onDelete: Cascade)
+
+  @@unique([enrollmentId, moduleId])
+}
+
+model Submission {
+  id          String           @id @default(uuid()) @db.Uuid
+  activityId  String           @db.Uuid
+  userId      String           @db.Uuid
+  status      SubmissionStatus @default(DRAFT)
+  response    Json             @default("{}")
+  autoResult  Json?
+  submittedAt DateTime?
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
+
+  activity    Activity             @relation(fields: [activityId], references: [id], onDelete: Cascade)
+  user        User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
+  feedback    Feedback[]
+  revisions   SubmissionRevision[]
+  attachments Attachment[]
+
+  @@unique([activityId, userId])
+  @@index([status])
+}
+
+model Attachment {
+  id           String   @id @default(uuid()) @db.Uuid
+  submissionId String   @db.Uuid
+  fileName     String
+  storedPath   String
+  mimeType     String
+  sizeBytes    Int
+  data         Bytes?
+  createdAt    DateTime @default(now())
+
+  submission Submission @relation(fields: [submissionId], references: [id], onDelete: Cascade)
+}
+
+model SubmissionRevision {
+  id           String   @id @default(uuid()) @db.Uuid
+  submissionId String   @db.Uuid
+  response     Json
+  createdAt    DateTime @default(now())
+
+  submission Submission @relation(fields: [submissionId], references: [id], onDelete: Cascade)
+}
+
+model Feedback {
+  id           String           @id @default(uuid()) @db.Uuid
+  submissionId String           @db.Uuid
+  reviewerId   String           @db.Uuid
+  score        Int?
+  rubricResult Json?
+  comment      String           @default("")
+  decision     FeedbackDecision @default(GRADED)
+  createdAt    DateTime         @default(now())
+  updatedAt    DateTime         @updatedAt
+
+  submission Submission @relation(fields: [submissionId], references: [id], onDelete: Cascade)
+  reviewer   User       @relation(fields: [reviewerId], references: [id])
+}
+
+model QuizAttempt {
+  id           String   @id @default(uuid()) @db.Uuid
+  activityId   String   @db.Uuid
+  userId       String   @db.Uuid
+  score        Int
+  maxScore     Int
+  correctCount Int
+  totalCount   Int
+  answers      Json     @default("[]")
+  durationMs   Int      @default(0)
+  createdAt    DateTime @default(now())
+
+  activity Activity @relation(fields: [activityId], references: [id], onDelete: Cascade)
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([activityId, userId])
+}
+
+model BoardPost {
+  id          String   @id @default(uuid()) @db.Uuid
+  activityId  String   @db.Uuid
+  authorId    String   @db.Uuid
+  column      String
+  body        String
+  color       String   @default("yellow")
+  isAnonymous Boolean  @default(false)
+  isHidden    Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  activity  Activity        @relation(fields: [activityId], references: [id], onDelete: Cascade)
+  author    User            @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  reactions BoardReaction[]
+}
+
+model BoardReaction {
+  id        String   @id @default(uuid()) @db.Uuid
+  postId    String   @db.Uuid
+  userId    String   @db.Uuid
+  createdAt DateTime @default(now())
+
+  post BoardPost @relation(fields: [postId], references: [id], onDelete: Cascade)
+  user User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([postId, userId])
+}
+
+model WordEntry {
+  id         String   @id @default(uuid()) @db.Uuid
+  activityId String   @db.Uuid
+  userId     String   @db.Uuid
+  text       String
+  isHidden   Boolean  @default(false)
+  createdAt  DateTime @default(now())
+
+  activity Activity @relation(fields: [activityId], references: [id], onDelete: Cascade)
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model DiscussionPost {
+  id          String   @id @default(uuid()) @db.Uuid
+  moduleId    String   @db.Uuid
+  authorId    String   @db.Uuid
+  parentId    String?  @db.Uuid
+  body        String
+  isAnonymous Boolean  @default(false)
+  isHidden    Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  module  Module           @relation(fields: [moduleId], references: [id], onDelete: Cascade)
+  author  User             @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  parent  DiscussionPost?  @relation("Replies", fields: [parentId], references: [id], onDelete: Cascade)
+  replies DiscussionPost[] @relation("Replies")
+}
+
+model Notification {
+  id        String    @id @default(uuid()) @db.Uuid
+  userId    String    @db.Uuid
+  title     String
+  body      String    @default("")
+  link      String?
+  readAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, readAt])
+}
+
+model DataRequest {
+  id        String            @id @default(uuid()) @db.Uuid
+  userId    String            @db.Uuid
+  type      String            @default("DELETE_ACCOUNT")
+  note      String            @default("")
+  status    DataRequestStatus @default(OPEN)
+  createdAt DateTime          @default(now())
+  updatedAt DateTime          @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model SiteSetting {
+  id                 String   @id @default("default")
+  siteName           String   @default("UEd Learn")
+  institutionName    String   @default("Trường Đại học Giáo dục – Đại học Quốc gia Hà Nội")
+  heroTitle          String   @default("Học kỹ năng theo module: đọc – thực hành – phản hồi – ôn tập")
+  heroSubtitle       String   @default("Nền tảng LMS thiết kế riêng cho sinh viên Trường Đại học Giáo dục: tích hợp trọn vẹn học liệu, bài tập tình huống, chấm điểm Rubric và hệ thống ôn tập tương tác ngay trong một môi trường thống nhất.")
+  announcement       String   @default("")
+  footerNote         String   @default("© 2026 UEd Learn · Học phần Phương pháp dạy học trong môi trường trực tuyến")
+  allowStudentSignup Boolean  @default(true)
+  updatedAt          DateTime @updatedAt
+}
+
+model LiveSession {
+  id              String   @id @default(uuid()) @db.Uuid
+  courseId        String   @db.Uuid
+  createdById     String   @db.Uuid
+  title           String
+  description     String   @default("")
+  meetUrl         String
+  startsAt        DateTime
+  durationMinutes Int      @default(60)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  course    Course @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  createdBy User   @relation(fields: [createdById], references: [id], onDelete: Cascade)
+
+  @@index([courseId, startsAt])
+}
